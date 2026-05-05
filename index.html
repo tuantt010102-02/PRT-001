@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PT100 Tool</title>
+
+<style>
+body {font-family: Arial; background:#0f172a; color:white; text-align:center;}
+.box {border:1px solid #334155; padding:15px; margin:10px; border-radius:10px;}
+input, button {padding:12px; margin:5px; border-radius:8px; width:85%;}
+button {background:#22c55e; color:white; border:none;}
+</style>
+</head>
+
+<body>
+
+<h2>PT100 TOOL PRO</h2>
+
+<div class="box">
+<h3>Hệ số</h3>
+<input id="R0">
+<input id="A">
+<input id="B">
+<input id="C">
+<button onclick="saveCoeff()">Lưu hệ số</button>
+</div>
+
+<div class="box">
+<h3>Tính toán</h3>
+<input id="input" placeholder="Nhập T hoặc R">
+<br>
+<button onclick="calcR()">T → R</button>
+<button onclick="calcT()">R → T</button>
+<h3 id="result">Kết quả:</h3>
+</div>
+
+<script>
+
+// ===== DEFAULT =====
+let R0 = 100;
+let A = 3.9083e-3;
+let B = -5.775e-7;
+let C = -4.183e-12;
+
+// ===== LOAD =====
+if(localStorage.getItem("R0")){
+  R0 = parseFloat(localStorage.getItem("R0"));
+  A  = parseFloat(localStorage.getItem("A"));
+  B  = parseFloat(localStorage.getItem("B"));
+  C  = parseFloat(localStorage.getItem("C"));
+}
+
+// show
+document.getElementById("R0").value = R0;
+document.getElementById("A").value = A;
+document.getElementById("B").value = B;
+document.getElementById("C").value = C;
+
+// ===== SAVE =====
+function saveCoeff(){
+  R0 = parseFloat(document.getElementById("R0").value);
+  A  = parseFloat(document.getElementById("A").value);
+  B  = parseFloat(document.getElementById("B").value);
+  C  = parseFloat(document.getElementById("C").value);
+
+  localStorage.setItem("R0", R0);
+  localStorage.setItem("A", A);
+  localStorage.setItem("B", B);
+  localStorage.setItem("C", C);
+
+  alert("Đã lưu!");
+}
+
+// ===== T → R =====
+function calcR(){
+  let t = parseFloat(document.getElementById("input").value);
+  if(isNaN(t)){ alert("Nhập số!"); return; }
+
+  let R = (t>=0)
+    ? R0*(1 + A*t + B*t*t)
+    : R0*(1 + A*t + B*t*t + C*(t-100)*t*t*t);
+
+  document.getElementById("result").innerText =
+    "R = " + R.toFixed(5) + " Ω";
+}
+
+// ===== R → T =====
+function calcT(){
+  let R = parseFloat(document.getElementById("input").value);
+  if(isNaN(R)){ alert("Nhập số!"); return; }
+
+  let bestT=0, min=999;
+
+  for(let t=-200; t<=850; t+=0.1){
+    let Rt = (t>=0)
+      ? R0*(1 + A*t + B*t*t)
+      : R0*(1 + A*t + B*t*t + C*(t-100)*t*t*t);
+
+    let err = Math.abs(Rt - R);
+    if(err < min){
+      min = err;
+      bestT = t;
+    }
+  }
+
+  document.getElementById("result").innerText =
+    "T ≈ " + bestT.toFixed(3) + " °C";
+}
+
+</script>
+
+</body>
+</html>
